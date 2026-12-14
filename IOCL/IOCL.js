@@ -2,7 +2,7 @@ function compressAndLoadAsBinary() {
   const form = document.forms['dataForm'];
   const imageFileInput = document.getElementById('imageFile');
   const attachmentInput = document.getElementById('attachmentLink');
-  
+
   const pdf = new jsPDF();
   const maxDimension = 1024;
 
@@ -210,36 +210,62 @@ function saveData(e) {
   return false;
 }
 
-let siteDataArr = [];
+const FIELD_AUDIT_API_BASE = "https://101.53.135.133/api/field-audit";
+let isFetchingSite = false;
 
-function loaddata() {
+async function getSitedetails() {
+  if (isFetchingSite) return;
+
+  const siteCodeElem = document.getElementById("site_code");
+  const roCode = siteCodeElem ? siteCodeElem.value.trim() : "";
+
+  if (!roCode) {
+    Resetname();
+    deactivateLoader();
+    return;
+  }
+
+  isFetchingSite = true;
   activateLoader();
-  fetch('https://script.google.com/macros/s/AKfycbxrqf7eUIGoGTJyb8i3lZscFBAENunb_czeBLuDMcPU1Y2YrXmsGKnTl1W3WeubqCaz/exec')
-    .then(res => res.json())
-    .then(data => {
-      const sitedata = data?.content1;
-      deactivateLoader();
-      if (sitedata && sitedata.length > 0) {
-        siteDataArr = sitedata;
-      }
-    })
-    .catch(err => {
-      console.error(err);
-      deactivateLoader();
-    });
-}
+  let found = false;
 
-function getSitedetails() {
-  var siteCodeElem = document.getElementById("site_code");
-  var site_code = siteCodeElem ? siteCodeElem.value : "";
-  if (site_code) {
-    const dataIndex = siteDataArr.findIndex(el => el[0] == site_code);
-    const selectedsite = siteDataArr[dataIndex];
-    if (selectedsite && selectedsite.length > 0) {
-      if (document.getElementById('site_name')) document.getElementById('site_name').value = selectedsite[1];
-      if (document.getElementById('state')) document.getElementById('state').value = selectedsite[2];
-      if (document.getElementById('do_office')) document.getElementById('do_office').value = selectedsite[3];
+  try {
+    const response = await fetch(
+      `${FIELD_AUDIT_API_BASE}/iocl/ro/${encodeURIComponent(roCode)}`,
+      { method: "GET" }
+    );
+
+    if (response.status === 204 || !response.ok) {
+      Resetname();
+    } else {
+      const result = await response.json();
+      const roData = result?.data;
+
+      if (roData && roData.ro_name) {
+        if (document.getElementById("site_name")) {
+          document.getElementById("site_name").value = roData.ro_name || "";
+        }
+        if (document.getElementById("state")) {
+          document.getElementById("state").value = roData.state || "";
+        }
+        if (document.getElementById("do_office")) {
+          document.getElementById("do_office").value = roData.do_office || "";
+        }
+        found = true;
+      } else {
+        Resetname();
+      }
     }
+  } catch (err) {
+    console.error("Failed to fetch RO details:", err);
+    Resetname();
+  } finally {
+    isFetchingSite = false;
+    deactivateLoader();
+  }
+
+  if (!found) {
+    empty();
   }
 }
 
@@ -298,7 +324,10 @@ function updateFileCount(count) {
 function activateLoader() {
   const loaderElem = document.getElementById('myLoader');
   const divElem = document.getElementById('myDiv');
-  if (loaderElem) loaderElem.style.display = 'block';
+  if (loaderElem) {
+    loaderElem.style.display = 'block';
+    loaderElem.style.visibility = 'visible';
+  }
   if (divElem) {
     divElem.style.filter = 'blur(2px)';
     divElem.style.pointerEvents = 'none';
@@ -308,9 +337,12 @@ function activateLoader() {
 function deactivateLoader() {
   const loaderElem = document.getElementById('myLoader');
   const divElem = document.getElementById('myDiv');
-  if (loaderElem) loaderElem.style.display = 'none';
+  if (loaderElem) {
+    loaderElem.style.display = 'none';
+    loaderElem.style.visibility = 'hidden';
+  }
   if (divElem) {
-    divElem.style.filter = 'blur(0)';
+    divElem.style.filter = 'none';
     divElem.style.pointerEvents = 'auto';
   }
 }
@@ -325,6 +357,10 @@ function highlightRequiredFields() {
     }
   });
 }
+
+document.addEventListener('DOMContentLoaded', () => {
+  deactivateLoader();
+});
 
 const imageFileInput = document.getElementById('imageFile');
 if (imageFileInput) {
