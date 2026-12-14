@@ -1,3 +1,6 @@
+const FIELD_AUDIT_API_BASE = "https://101.53.135.133/api/field-audit";
+let activeLookupController = null;
+
 function compressAndLoadAsBinary() {
   const form = document.forms['dataForm'];
   const imageFileInput = document.getElementById('imageFile');
@@ -158,7 +161,7 @@ function saveData(e) {
 
   let apiUrl = '';
   const stateElement = document.getElementById('state');
-  const stateValue = stateElement ? stateElement.value : '';
+  const stateValue = stateElement ? stateElement.value.trim() : '';
 
   if (stateValue === "Haryana" || stateValue === "Himachal Pradesh" || stateValue === "Punjab" || stateValue === "Rajasthan" || stateValue === "Uttar Pradesh" || stateValue === "Uttarakhand" || stateValue === "Uttar Pradesh SO") {
     apiUrl = 'https://script.google.com/macros/s/AKfycbxT9bbIv5JYd0c9bo--pBjKsvBOyFGDKyaAL2Yu6isKi67cG98q49p75tQHrc3ryd1www/exec';
@@ -207,71 +210,90 @@ function saveData(e) {
   return false;
 }
 
-let roDataArr = [];
-
-
-
-
+// No full-sheet download needed on page load; lookup happens per RO Code from server SQLite
 function loaddata() {
-  activateLoader();
-  
-  
-  fetch('https://script.google.com/macros/s/AKfycbwA9p-gERcEsl0seZA5iQZGAW5Ua5nVaCuxR0hr0rdFETwb36JcuUDANg_e8payIYYs/exec')
-    .then(res => {
-      if (!res.ok) {
-        throw new Error('Network response was not ok, status: ' + res.status);
-      }
-      return res.json();
-    })
-    .then(data => {
-      deactivateLoader();
-      const rodata = data?.content1;
-      if (rodata && rodata.length > 0) {
-        roDataArr = rodata;
-      }
-    })
-    .catch(err => {
-      console.error(err);
-      deactivateLoader();
-    });
+  deactivateLoader();
 }
 
-// Robust alphanumeric, trimmed, case-insensitive RO Code Search
-function getSitedetails() {
+// Alphanumeric, trimmed, case-insensitive RO Code lookup from self-hosted SQLite API
+async function getSitedetails() {
   const roCodeInput = document.getElementById("ro_code");
   if (!roCodeInput) return;
 
-  const enteredCode = String(roCodeInput.value || '').trim().toUpperCase();
+  const enteredCode = String(roCodeInput.value || "").trim().toUpperCase();
+  roCodeInput.value = enteredCode;
 
   if (enteredCode === "") {
     Resetname();
     return;
   }
 
-  if (!roDataArr || roDataArr.length === 0) {
-    alert("Master RO data is still downloading. Please wait 2 seconds and try again.");
+  if (!/^[A-Z0-9]{1,30}$/.test(enteredCode)) {
+    Resetname();
+    alert("Invalid RO Code format");
     return;
   }
 
-  // Exact alphanumeric match ignoring leading/trailing spaces and letter casing
-  const selectedro = roDataArr.find(function(el) {
-    return String(el[0] || '').trim().toUpperCase() === enteredCode;
-  });
+  if (activeLookupController) {
+    activeLookupController.abort();
+  }
+  activeLookupController = new AbortController();
 
-  if (selectedro) {
-    if (document.getElementById('ro_name')) document.getElementById('ro_name').value = selectedro[1] || "";
-    if (document.getElementById('state')) document.getElementById('state').value = selectedro[2] || "";
-    
-    // Supports both 'location' and 'regional_office' fields depending on the form
-    if (document.getElementById('location')) {
-      document.getElementById('location').value = selectedro[3] || "";
+  activateLoader();
+
+  try {
+    const response = await fetch(
+      `${FIELD_AUDIT_API_BASE}/nayara/ro/${encodeURIComponent(enteredCode)}`,
+      {
+        method: "GET",
+        cache: "no-store",
+        signal: activeLookupController.signal
+      }
+    );
+
+    if (response.status === 204) {
+      Resetname();
+      alert("RO not found, contact your administrator");
+      return;
     }
-    if (document.getElementById('regional_office')) {
-      document.getElementById('regional_office').value = selectedro[3] || "";
+
+    if (!response.ok) {
+      throw new Error(`Server returned HTTP ${response.status}`);
     }
-  } else {
+
+    const result = await response.json();
+    const record = result && result.found ? result.data : null;
+
+    if (!record) {
+      Resetname();
+      alert("RO not found, contact your administrator");
+      return;
+    }
+
+    const roNameEl = document.getElementById("ro_name");
+    const stateEl = document.getElementById("state");
+    const locationEl = document.getElementById("location");
+    const regOfficeEl = document.getElementById("regional_office");
+
+    const resolvedLocation = record.location || record.do_office || "";
+
+    if (roNameEl) roNameEl.value = record.ro_name || "";
+    if (stateEl) stateEl.value = record.state || "";
+    if (locationEl) locationEl.value = resolvedLocation;
+    if (regOfficeEl) regOfficeEl.value = resolvedLocation;
+
+    if (!record.state || String(record.state).trim() === "") {
+      alert("RO found, but State Office is not yet assigned in master database. Please update State first.");
+    }
+  } catch (err) {
+    if (err.name === "AbortError") {
+      return;
+    }
+    console.error("Nayara RO lookup error:", err);
     Resetname();
-    alert("RO not found, contact your administrator");
+    alert("Unable to fetch RO details from server. Please check internet connection and try again.");
+  } finally {
+    deactivateLoader();
   }
 }
 
