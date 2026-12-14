@@ -15,7 +15,7 @@
     nav li a:hover { background-color: #96e01e; }
     .log { background-color: #f0763d; color: #fff; text-decoration: none; padding: 10px 20px; border-radius: 5px; cursor: pointer; }
     .log:hover { background-color: rgba(180, 99, 6, 0.911); }
-    .user { color: #fff; padding: 10px 20px; background-color: #d85d37; border-radius: 5px; }
+    .user { color: #fff; padding: 10px 20px; background-color: #d85d37; border-radius: 5px; font-weight: bold; }
     iframe { width: 100%; height: calc(100vh - 70px); border: none; }
     select option[value=""] { display: block; }
     @media screen and (max-width: 768px) {
@@ -49,7 +49,6 @@
       <li><a id="add_outlet" onclick="loadPage('Add_outlet/ADD_Site.html')">Add outlet</a></li>
       <li><a onclick="loadPage('Atos_help/help.html')">Atos Help</a></li>
       <li><a id="user_master" href="https://script.google.com/macros/s/AKfycbxt-_SmtG7TsIr00RP_bmNVTUj2hrpW7dOEyIn7PIX3jtqXQmfIMKfjPkyAKk6lTqfPWA/exec" target="_blank">User Master</a></li>
-      
     </ul>
     <div class="user-section">
       <span id="username" class="user">User ID</span>
@@ -67,12 +66,16 @@
       const role = localStorage.getItem('role');
       const elements = ['vertual_id', 'add_outlet', 'user_master', 'upload_ro'];
       elements.forEach(id => {
-        document.getElementById(id).style.display = role === 'admin' ? 'block' : 'none';
+        const el = document.getElementById(id);
+        if (el) {
+          el.style.display = role === 'admin' ? 'block' : 'none';
+        }
       });
 
       const username = localStorage.getItem("username");
-      if (username) {
-        document.getElementById("username").innerHTML = "User ID: " + username;
+      const userElem = document.getElementById("username");
+      if (userElem && username) {
+        userElem.textContent = "User ID: " + username;
       }
     }
 
@@ -85,18 +88,10 @@
       window.location.replace("index.html");
     }
 
-window.addEventListener("beforeunload", function () {
-    localStorage.clear();
-});
-
-    
-
-
     var nitin = localStorage.getItem("name");
     if (!nitin || nitin === "logout" || nitin !== "secrate") {
       window.location.replace("index.html");
     }
-
 
     var sessionTimeout = setTimeout(logout, 1800000);
     window.addEventListener('mousemove', function () {
