@@ -15,10 +15,10 @@
 
   <!-- Cache Busted CSS and JS with Version Parameter -->
   <link rel="stylesheet" href="IOCL.css?v=1.1" media="screen">
-  <script type="text/javascript" src="IOCL.js?v=1.1" defer></script>
+  <script type="text/javascript" src="IOCL.js?v=1.3" defer></script>
 </head>
 
-<body onload="loaddata()">
+<body>
 
   <header>
     IOCL Field Audit
@@ -37,8 +37,7 @@
     <form id="dataForm">
       <div class="form-group">
         <label for="site_code">Sap Code</label>
-        <input type="number" placeholder="Sap Code" onclick="Resetname()" onblur="getSitedetails(); empty();" required id="site_code" name="site_code">
-      </div>
+<input type="number" placeholder="Sap Code" onclick="Resetname()" onblur="getSitedetails()" required id="site_code" name="site_code">      </div>
 
       <div class="form-group">
         <label for="site_name">Site Name</label>
