@@ -42,6 +42,7 @@
       margin-bottom: 10px;
       border: 1px solid #ccc;
       border-radius: 4px;
+      box-sizing: border-box;
     }
     button {
       padding: 10px 20px;
@@ -83,46 +84,6 @@
   </style>
 </head>
 <body>
-  <!-- IOCL Section -->
-  <header class="header">IOCL Add Outlet</header>
-  <div class="container">
-    <form id="iocl">
-      <label for="site_code_iocl">Site Code (RO Code):</label>
-      <input type="text" id="site_code_iocl" name="site_code" placeholder="Enter RO Code" onblur="fetchData('iocl')">
-      
-      <label for="site_name_iocl">Site Name (RO Name):</label>
-      <input type="text" id="site_name_iocl" name="site_name" placeholder="RO Name"  required>
-      
-      <label for="state_iocl">State:</label>
-      <select id="state_iocl" name="state" onchange="populateCountriesIocl()" required>
-        <option value="">Select State</option>
-        <option value="Bihar SO">Bihar SO</option>
-        <option value="Tamilnadu SO">Tamilnadu SO</option>
-        <option value="Madhya Pradesh SO">Madhya Pradesh SO</option>
-        <option value="Punjab &Himachal SO">Punjab &Himachal SO</option>
-        <option value="West Bengal SO">West Bengal SO</option>
-        <option value="Gujarat SO">Gujarat SO</option>
-        <option value="Karnataka SO">Karnataka SO</option>
-        <option value="Delhi & Haryana SO">Delhi & Haryana SO</option>
-        <option value="Uttar Pradesh SO -II">Uttar Pradesh SO -II</option>
-        <option value="IndianOil-AOD St OFF">IndianOil-AOD St OFF</option>
-        <option value="Kerala SO">Kerala SO</option>
-        <option value="Odisha SO">Odisha SO</option>
-        <option value="Rajasthan SO">Rajasthan SO</option>
-        <option value="Uttar Pradesh SO">Uttar Pradesh SO</option>
-        <option value="TAPSO">TAPSO</option>
-        <option value="Maharashtra SO">Maharashtra SO</option>
-      </select>
-      
-      <label for="division_office_iocl">Divisional Office:</label>
-      <select id="division_office_iocl" name="do_office"></select>
-      
-      <button class="button" id="submit_iocl" type="submit" onclick="saveData(event, 'iocl')">Submit</button>
-      <div id="ioclResult" class="result"></div>
-      <div id="ioclStatus" class="status"></div>
-    </form>
-  </div>
-
   <!-- HPCL Section -->
   <header class="header">HPCL Add Outlet</header>
   <div class="container">
@@ -137,12 +98,13 @@
           <input type="text" id="sap_code_hpcl" name="sap_code" placeholder="Enter Sap Code" onblur="fetchData('hpcl')">
         </div>
       </div>
-      
+
       <label for="ro_name_hpcl">RO Name:</label>
-      <input type="text" id="ro_name_hpcl" name="ro_name" placeholder="RO Name"  required>
-      <label for="state_hpcl">Reginal:</label>
-      <input type="text" id="state_hpcl" name="state_hpcl" placeholder="Reginal"  required>
-      
+      <input type="text" id="ro_name_hpcl" name="ro_name" placeholder="RO Name" required>
+
+      <label for="region_hpcl">Regional:</label>
+      <input type="text" id="region_hpcl" name="region" placeholder="Regional" required>
+
       <label for="state_hpcl">State:</label>
       <select id="state_hpcl" name="state" required>
         <option value="">Select State</option>
@@ -162,7 +124,7 @@
         <option value="Uttar Pradesh SO-II">Uttar Pradesh SO-II</option>
         <option value="West Bengal SO">West Bengal SO</option>
       </select>
-      
+
       <button class="button" id="submit_hpcl" type="submit" onclick="saveData(event, 'hpcl')">Submit</button>
       <div id="hpclResult" class="result"></div>
       <div id="hpclStatus" class="status"></div>
@@ -172,13 +134,24 @@
   <!-- Nayara Section -->
   <header class="header">Nayara Add Outlet</header>
   <div class="container">
-    <form id="nayara">
+    <form id="nayara" onsubmit="saveNayaraState(event)">
       <label for="ro_code_nayara">RO Code:</label>
-      <input type="text" id="ro_code_nayara" name="ro_code" placeholder="Enter RO Code" onblur="fetchData('nayara')">
-      
+      <input
+        type="text"
+        id="ro_code_nayara"
+        name="ro_code"
+        placeholder="Enter RO Code"
+        required
+        oninput="this.value = this.value.toUpperCase()"
+        onblur="fetchNayaraRo()"
+      >
+
       <label for="ro_name_nayara">RO Name:</label>
-      <input type="text" id="ro_name_nayara" name="ro_name" placeholder="RO Name"  required>
-      
+      <input type="text" id="ro_name_nayara" name="ro_name" placeholder="RO Name" readonly>
+
+      <label for="location_nayara">Location:</label>
+      <input type="text" id="location_nayara" name="location" placeholder="Location" readonly>
+
       <label for="state_nayara">State:</label>
       <select id="state_nayara" name="state" required>
         <option value="">Select State</option>
@@ -203,218 +176,268 @@
         <option value="Uttarakhand">Uttarakhand</option>
         <option value="West Bengal">West Bengal</option>
       </select>
-      
-      <label for="location_nayara">Location:</label>
-      <input type="text" id="location_nayara" name="location" placeholder="Location" readonly>
-      
-      <button class="button" id="submit_nayara" type="submit" onclick="saveData(event, 'nayara')">Submit</button>
+
+      <button class="button" id="submit_nayara" type="submit">Submit</button>
       <div id="nayaraResult" class="result"></div>
       <div id="nayaraStatus" class="status"></div>
     </form>
   </div>
 
   <script>
-    // Reset localStorage on browser close/reopen
-    function resetLocalStorageOnBrowserClose() {
-      const sessionKey = 'sessionActive';
-      const currentSession = sessionStorage.getItem(sessionKey);
-      if (!currentSession) {
-        localStorage.clear();
-        sessionStorage.setItem(sessionKey, 'true');
-      }
-    }
-
-    // Login check logic
+    // Session and auth checks
     var nitin = localStorage.getItem("name");
     var role = localStorage.getItem("role");
     if (nitin !== "secrate" || role !== "admin") {
-      window.location.href = '../Error.html';
+      window.location.href = "../Error.html";
     }
 
-    // Session timeout logic
-    if (localStorage.getItem('name') === 'logout') {
-      window.location.href = '../index.html';
+    if (localStorage.getItem("name") === "logout") {
+      window.location.href = "../index.html";
     } else {
-      var sessionTimeout = setTimeout(function() {
-        localStorage.setItem('name', 'logout');
-        window.location.href = '../index.html';
-      }, 1800000); // 30 minutes
+      var sessionTimeout = setTimeout(function () {
+        localStorage.setItem("name", "logout");
+        window.location.href = "../index.html";
+      }, 1800000);
 
-      window.addEventListener('mousemove', function() {
+      window.addEventListener("mousemove", function () {
         clearTimeout(sessionTimeout);
-        sessionTimeout = setTimeout(function() {
-          localStorage.setItem('name', 'logout');
-          window.location.href = '../index.html';
+        sessionTimeout = setTimeout(function () {
+          localStorage.setItem("name", "logout");
+          window.location.href = "../index.html";
         }, 1800000);
       });
     }
 
-    // API URLs
-    const FETCH_API_URL = 'https://script.google.com/macros/s/AKfycbyv1k8HObP0cYhNA5IgM_GOnMfE3jKKaGzBQp9NfYtbfv_Q-nZIuLXrSty_HjL5r5jiKw/exec';
+    // HPCL legacy endpoints
+    const FETCH_API_URL = "https://script.google.com/macros/s/AKfycbyv1k8HObP0cYhNA5IgM_GOnMfE3jKKaGzBQp9NfYtbfv_Q-nZIuLXrSty_HjL5r5jiKw/exec";
     const POST_API_URLS = {
-      'iocl': 'https://script.google.com/macros/s/AKfycbxrqf7eUIGoGTJyb8i3lZscFBAENunb_czeBLuDMcPU1Y2YrXmsGKnTl1W3WeubqCaz/exec',
-      'hpcl': 'https://script.google.com/macros/s/AKfycbxeWgGJiKXDadqdnXXqsdx9b4Ojjk6RKWXU5oMQNcP2q37NcIOIyBDo5qOwWnr-F0xRjA/exec',
-      'nayara': 'https://script.google.com/macros/s/AKfycbwA9p-gERcEsl0seZA5iQZGAW5Ua5nVaCuxR0hr0rdFETwb36JcuUDANg_e8payIYYs/exec'
+      "hpcl": "https://script.google.com/macros/s/AKfycbxeWgGJiKXDadqdnXXqsdx9b4Ojjk6RKWXU5oMQNcP2q37NcIOIyBDo5qOwWnr-F0xRjA/exec"
     };
 
-    // Define countries for IOCL
-    var countriesByContinent = {
-      "Bihar SO": ["BEGUSARAI DIV. OFFIC", "Patna DO", "Ranchi Divisional Of", "Dhanbad DO", "MuzaffarpurDO"],
-      "Delhi & Haryana SO": ["Delhi DO", "Panipat DO", "Hissar DO", "Gurgaon DO"],
-      "Gujarat SO": ["Surat DO", "Rajkot DO", "Ahmedabad DO"],
-      "IndianOil-AOD St OFF": ["Guwahati DO", "Tinsukia DO", "Sichar DO", "Imphal DO"],
-      "Karnataka SO": ["Bangalore DO", "Mangalore DO", "Belgaum DO", "Mysore DO", "Bellary DO"],
-      "Kerala SO": ["Thiruvananthpuram DO", "Ernakulam (Kochi) DO", "Kozhikode(CalicutDO)"],
-      "Madhya Pradesh SO": ["Bhopal DO", "Jabalpur DO", "Raipur DO", "Indore DO"],
-      "Maharashtra SO": ["Nagpur DO", "Pune DO", "GOA DO", "Mumbai DO", "AURANGABAD D.O."],
-      "Odisha SO": ["Bhubneswar DO", "Sambalpur DO"],
-      "Punjab &Himachal SO": ["AMRITSAR DO", "SANGRUR DO", "Bhatinda DO", "JALLANDHAR DO (RE)", "Chandigarh DO", "Shimla DO", "Jammu DO"],
-      "Rajasthan SO": ["Jaipur DO", "Jodhpur DO", "AJMER DO", "Udaipur DO"],
-      "Tamilnadu SO": ["Chennai DO", "Trichy DO", "Madurai DO", "Coimbatore DO", "Salem DO"],
-      "TAPSO": ["Secundrabad DO", "Vishakhapatnam DO", "Vijayawada DO", "TIRUPATI DO", "Warangal DO"],
-      "Uttar Pradesh SO": ["Gorakhpur DO", "VARANASI DO", "Allahabad DO", "Kanpur DO", "Lucknow DO"],
-      "Uttar Pradesh SO -II": ["Moradabad DO", "Agra DO", "Dehradun DO", "Bareilley DO", "NOIDA DO"],
-      "West Bengal SO": ["Kolkata DO", "Siliguri DO", "Durgapur DO", "HALDIA DO"]
-    };
+    // Nayara self-hosted SQLite API base URL
+    const FIELD_AUDIT_API_BASE = "https://101.53.135.133/api/field-audit";
 
-    function populateCountriesIocl() {
-      var continentSelect = document.getElementById("state_iocl");
-      var countrySelect = document.getElementById("division_office_iocl");
+    function clearNayaraFields() {
+      const nameEl = document.getElementById("ro_name_nayara");
+      const locEl = document.getElementById("location_nayara");
+      const stateEl = document.getElementById("state_nayara");
+      if (nameEl) nameEl.value = "";
+      if (locEl) locEl.value = "";
+      if (stateEl) stateEl.value = "";
+    }
 
-      countrySelect.innerHTML = "<option value=''>Select Divisional Office</option>";
-      
-      var selectedContinent = continentSelect.value;
-      var countries = countriesByContinent[selectedContinent];
-      if (countries) {
-        for (var i = 0; i < countries.length; i++) {
-          var option = document.createElement("option");
-          option.text = countries[i];
-          option.value = countries[i];
-          countrySelect.add(option);
+    async function fetchNayaraRo() {
+      const codeInput = document.getElementById("ro_code_nayara");
+      const resultDiv = document.getElementById("nayaraResult");
+      const statusDiv = document.getElementById("nayaraStatus");
+      if (!codeInput || !resultDiv) return;
+
+      const roCode = String(codeInput.value || "").trim().toUpperCase();
+      codeInput.value = roCode;
+
+      if (statusDiv) {
+        statusDiv.textContent = "";
+        statusDiv.className = "status";
+      }
+
+      if (!roCode) {
+        clearNayaraFields();
+        resultDiv.textContent = "Please enter an RO Code.";
+        resultDiv.className = "result error";
+        return;
+      }
+
+      if (!/^[A-Z0-9]{1,30}$/.test(roCode)) {
+        clearNayaraFields();
+        resultDiv.textContent = "Invalid RO Code format.";
+        resultDiv.className = "result error";
+        return;
+      }
+
+      resultDiv.textContent = "Fetching RO details from database...";
+      resultDiv.className = "result";
+
+      try {
+        const resp = await fetch(
+          `${FIELD_AUDIT_API_BASE}/nayara/ro/${encodeURIComponent(roCode)}`,
+          { method: "GET", cache: "no-store" }
+        );
+
+        if (resp.status === 204) {
+          clearNayaraFields();
+          resultDiv.textContent = `RO Code '${roCode}' not found in Nayara database.`;
+          resultDiv.className = "result error";
+          return;
         }
+
+        if (!resp.ok) {
+          throw new Error(`HTTP ${resp.status}`);
+        }
+
+        const payload = await resp.json();
+        const item = payload && payload.found ? payload.data : null;
+
+        if (!item) {
+          clearNayaraFields();
+          resultDiv.textContent = `RO Code '${roCode}' not found in Nayara database.`;
+          resultDiv.className = "result error";
+          return;
+        }
+
+        const roName = item.ro_name || "";
+        const location = item.location || "";
+        const state = item.state || "";
+
+        document.getElementById("ro_name_nayara").value = roName;
+        document.getElementById("location_nayara").value = location;
+        document.getElementById("state_nayara").value = state;
+
+        resultDiv.innerHTML =
+          `<strong>RO Code:</strong> ${item.ro_code}<br>` +
+          `<strong>RO Name:</strong> ${roName || "-"}<br>` +
+          `<strong>Location:</strong> ${location || "-"}<br>` +
+          `<strong>State:</strong> ${state || "(Blank - select from dropdown)"}`;
+        resultDiv.className = "result";
+      } catch (err) {
+        clearNayaraFields();
+        resultDiv.textContent = `Fetch Error: ${err.message}`;
+        resultDiv.className = "result error";
       }
     }
 
-    // Fetch Data Function
-    async function fetchData(type) {
-      const resultDiv = document.getElementById(`${type}Result`);
-      let url;
+    async function saveNayaraState(event) {
+      event.preventDefault();
 
-      if (type === 'hpcl') {
-        const roCode = document.getElementById('ro_code_hpcl')?.value.trim() || '';
-        const sapCode = document.getElementById('sap_code_hpcl')?.value.trim() || '';
-        if (!roCode && !sapCode) {
-          resultDiv.textContent = 'Please enter at least one code (RO Code or Sap Code)!';
-          resultDiv.className = 'result error';
-          return;
-        }
-        url = `${FETCH_API_URL}?type=${type}&roCode=${encodeURIComponent(roCode)}&sapCode=${encodeURIComponent(sapCode)}`;
-      } else {
-        const roCode = document.getElementById(type === 'iocl' ? 'site_code_iocl' : 'ro_code_nayara')?.value.trim() || '';
-        if (!roCode) {
-          resultDiv.textContent = 'Please enter an RO Code!';
-          resultDiv.className = 'result error';
-          return;
-        }
-        url = `${FETCH_API_URL}?type=${type}&roCode=${encodeURIComponent(roCode)}`;
+      const submitBtn = document.getElementById("submit_nayara");
+      const resultDiv = document.getElementById("nayaraResult");
+      const statusDiv = document.getElementById("nayaraStatus");
+
+      const roCode = String(document.getElementById("ro_code_nayara")?.value || "").trim().toUpperCase();
+      const roName = String(document.getElementById("ro_name_nayara")?.value || "").trim();
+      const location = String(document.getElementById("location_nayara")?.value || "").trim();
+      const state = String(document.getElementById("state_nayara")?.value || "").trim();
+
+      if (!roCode || !state) {
+        statusDiv.textContent = "Please enter RO Code and select State.";
+        statusDiv.className = "status error";
+        return;
       }
 
-      resultDiv.textContent = 'Fetching data...';
-      resultDiv.className = 'result';
+      submitBtn.disabled = true;
+      statusDiv.textContent = "Updating state in database...";
+      statusDiv.className = "status";
 
       try {
-        const response = await fetch(url, { method: 'GET' });
+        const resp = await fetch(`${FIELD_AUDIT_API_BASE}/nayara/ro`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            ro_code: roCode,
+            ro_name: roName,
+            location: location,
+            state: state
+          })
+        });
+
+        const data = await resp.json().catch(function () { return {}; });
+        if (!resp.ok) {
+          throw new Error(data.error || `HTTP ${resp.status}`);
+        }
+
+        statusDiv.textContent = `State updated to '${state}' for RO Code ${roCode}.`;
+        statusDiv.className = "status success";
+        resultDiv.innerHTML =
+          `<strong>RO Code:</strong> ${roCode}<br>` +
+          `<strong>RO Name:</strong> ${data.data?.ro_name || roName}<br>` +
+          `<strong>Location:</strong> ${data.data?.location || location}<br>` +
+          `<strong>Updated State:</strong> ${data.data?.state || state}`;
+        resultDiv.className = "result";
+      } catch (err) {
+        statusDiv.textContent = `Update Failed: ${err.message}`;
+        statusDiv.className = "status error";
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+
+    // HPCL Fetch Function
+    async function fetchData(type) {
+      if (type !== "hpcl") return;
+      const resultDiv = document.getElementById("hpclResult");
+      const roCode = document.getElementById("ro_code_hpcl")?.value.trim() || "";
+      const sapCode = document.getElementById("sap_code_hpcl")?.value.trim() || "";
+
+      if (!roCode && !sapCode) {
+        resultDiv.textContent = "Please enter at least one code (RO Code or Sap Code)!";
+        resultDiv.className = "result error";
+        return;
+      }
+
+      const url = `${FETCH_API_URL}?type=hpcl&roCode=${encodeURIComponent(roCode)}&sapCode=${encodeURIComponent(sapCode)}`;
+      resultDiv.textContent = "Fetching data...";
+      resultDiv.className = "result";
+
+      try {
+        const response = await fetch(url, { method: "GET" });
         const result = await response.json();
 
-        if (result.status === 'success') {
-          if (type === 'iocl') {
-            document.getElementById('site_name_iocl').value = result.data.roName || '';
-            document.getElementById('state_iocl').value = result.data.state || '';
-            populateCountriesIocl(); // Populate DO based on fetched state
-            document.getElementById('division_office_iocl').value = result.data.divisionalOffice || '';
-            resultDiv.innerHTML = `
-              <strong>RO Code:</strong> ${result.data.roCode}<br>
-              <strong>RO Name:</strong> ${result.data.roName}<br>
-              <strong>State:</strong> ${result.data.state}<br>
-              <strong>Divisional Office:</strong> ${result.data.divisionalOffice}
-            `;
-          } else if (type === 'hpcl') {
-            document.getElementById('ro_name_hpcl').value = result.data.roName || '';
-            document.getElementById('state_hpcl').value = result.data.region || ''; // Assuming 'region' maps to 'state'
-            document.getElementById('ro_code_hpcl').value = result.data.roCode || roCode;
-            document.getElementById('sap_code_hpcl').value = result.data.sapCode || sapCode;
-            resultDiv.innerHTML = `
-              <strong>RO Code:</strong> ${result.data.roCode}<br>
-              <strong>Sap Code:</strong> ${result.data.sapCode}<br>
-              <strong>RO Name:</strong> ${result.data.roName}<br>
-              <strong>Region:</strong> ${result.data.region}
-            `;
-          } else if (type === 'nayara') {
-            document.getElementById('ro_name_nayara').value = result.data.roName || '';
-            document.getElementById('state_nayara').value = result.data.state || '';
-            document.getElementById('location_nayara').value = result.data.location || '';
-            resultDiv.innerHTML = `
-              <strong>RO Code:</strong> ${result.data.roCode}<br>
-              <strong>RO Name:</strong> ${result.data.roName}<br>
-              <strong>State:</strong> ${result.data.state}<br>
-              <strong>Location:</strong> ${result.data.location}
-            `;
-          }
-          resultDiv.className = 'result';
+        if (result.status === "success") {
+          document.getElementById("ro_name_hpcl").value = result.data.roName || "";
+          document.getElementById("region_hpcl").value = result.data.region || "";
+          document.getElementById("state_hpcl").value = result.data.region || "";
+          document.getElementById("ro_code_hpcl").value = result.data.roCode || roCode;
+          document.getElementById("sap_code_hpcl").value = result.data.sapCode || sapCode;
+          resultDiv.innerHTML =
+            `<strong>RO Code:</strong> ${result.data.roCode}<br>` +
+            `<strong>Sap Code:</strong> ${result.data.sapCode}<br>` +
+            `<strong>RO Name:</strong> ${result.data.roName}<br>` +
+            `<strong>Region:</strong> ${result.data.region}`;
+          resultDiv.className = "result";
         } else {
           throw new Error(result.message);
         }
       } catch (error) {
         resultDiv.textContent = `Error: ${error.message}`;
-        resultDiv.className = 'result error';
-        if (type === 'iocl') {
-          document.getElementById('site_name_iocl').value = '';
-          document.getElementById('state_iocl').value = '';
-          document.getElementById('division_office_iocl').innerHTML = '<option value="">Select Divisional Office</option>';
-        } else if (type === 'hpcl') {
-          document.getElementById('ro_name_hpcl').value = '';
-          document.getElementById('state_hpcl').value = '';
-        } else if (type === 'nayara') {
-          document.getElementById('ro_name_nayara').value = '';
-          document.getElementById('state_nayara').value = '';
-          document.getElementById('location_nayara').value = '';
-        }
+        resultDiv.className = "result error";
+        document.getElementById("ro_name_hpcl").value = "";
+        document.getElementById("region_hpcl").value = "";
+        document.getElementById("state_hpcl").value = "";
       }
     }
 
-    // Save Data Function
+    // HPCL Save Function
     async function saveData(event, type) {
+      if (type !== "hpcl") return;
       event.preventDefault();
-      const button = document.getElementById(`submit_${type}`);
-      const statusDiv = document.getElementById(`${type}Status`);
+      const button = document.getElementById("submit_hpcl");
+      const statusDiv = document.getElementById("hpclStatus");
       button.disabled = true;
-      statusDiv.textContent = 'Saving...';
-      statusDiv.className = 'status';
+      statusDiv.textContent = "Saving...";
+      statusDiv.className = "status";
 
-      const form = document.getElementById(type);
-      let data = new FormData(form);
+      const form = document.getElementById("hpcl");
+      const data = new FormData(form);
 
       try {
-        const response = await fetch(POST_API_URLS[type], {
+        const response = await fetch(POST_API_URLS.hpcl, {
           method: "POST",
           body: data
         });
         const result = await response.text();
 
         if (result) {
-          statusDiv.textContent = 'Data Saved successfully!';
-          statusDiv.className = 'status success';
+          statusDiv.textContent = "Data Saved successfully!";
+          statusDiv.className = "status success";
           form.reset();
-          if (type === 'iocl') {
-            document.getElementById('division_office_iocl').innerHTML = '<option value="">Select Divisional Office</option>';
-          }
-          document.getElementById(`${type}Result`).textContent = '';
+          document.getElementById("hpclResult").textContent = "";
         } else {
-          throw new Error('Failed to save data');
+          throw new Error("Failed to save data");
         }
       } catch (error) {
         statusDiv.textContent = `Error: ${error.message}`;
-        statusDiv.className = 'status error';
+        statusDiv.className = "status error";
       } finally {
         button.disabled = false;
       }
@@ -422,4 +445,3 @@
   </script>
 </body>
 </html>
-
