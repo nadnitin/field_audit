@@ -163,7 +163,7 @@ function saveData(e) {
   const stateElement = document.getElementById('state');
   const stateValue = stateElement ? stateElement.value : '';
 
-  if (stateValue === "Delhi & Haryana SO" || stateValue === "Punjab &Himachal SO" || stateValue === "Rajasthan SO" || stateValue === "Uttar Pradesh SO -II" || stateValue === "Uttar Pradesh SO") {
+  if (stateValue === "Delhi & Haryana SO" || stateValue === "Punjab &Himachal SO" || stateValue === "Rajasthan SO" || stateValue === "Uttar Pradesh SO-II" || stateValue === "Uttar Pradesh SO") {
     apiUrl = 'https://script.google.com/macros/s/AKfycby7-mD5A6l4cObP2x6HmhtaHTTlzt-TTqpioIoKDKOIUgQMCVSYrhd-Owg9Mu8AvY5hIg/exec';
   } else if (stateValue === "Maharashtra SO" || stateValue === "Madhya Pradesh SO" || stateValue === "Gujarat SO") {
     apiUrl = 'https://script.google.com/macros/s/AKfycbyF6yqf_qA3p3UdkiURZBuJzcDwnvCzq__1HzI0PPVWcAjtyQOS8dxZ4-Z9wLNd5U8g/exec';
