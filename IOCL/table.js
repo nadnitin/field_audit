@@ -195,7 +195,15 @@ function downloadMasterExcel() {
 function filterTable() {
   let filter = document.getElementById('searchInput').value.toUpperCase();
   let filter2 = document.getElementById('site_name').value.toUpperCase();
-  let filter3 = Array.from(document.getElementById('state').selectedOptions).map(option => option.value);
+  let rawSelected = Array.from(document.getElementById('state').selectedOptions)
+    .map(option => option.value)
+    .filter(val => val.trim() !== '');
+
+  // Split values by "|" to support multiple state name variations in one option
+  let filter3 = rawSelected
+    .flatMap(val => val.split('|'))
+    .map(val => val.trim().toUpperCase())
+    .filter(Boolean);
 
   let rows = document.getElementById('mytable').getElementsByTagName('tr');
   for (let i = 1; i < rows.length; i++) {
@@ -208,14 +216,13 @@ function filterTable() {
       let stateText = state.textContent || state.innerText;
       let stateMatch = false;
 
-      // Check if the site_name filter is present in the nameText
       let siteNameMatch = nameText.toUpperCase().indexOf(filter2) > -1;
 
       if (filter3.length === 0) {
         stateMatch = true;
       } else {
         for (let j = 0; j < filter3.length; j++) {
-          if (stateText.toUpperCase().indexOf(filter3[j].trim().toUpperCase()) > -1) {
+          if (stateText.toUpperCase().indexOf(filter3[j]) > -1) {
             stateMatch = true;
             break;
           }
